@@ -1,9 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Stack } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AudioToggleButton } from "../components/AudioToggleButton";
+import { AudioSettingsButton } from "../components/AudioSettingsButton";
+import { useTheme } from "../context/ThemeContext";
 import { GameOverScreen } from "../components/GameOverScreen";
 import { GameScreen } from "../components/GameScreen";
 import { LeaderboardScreen } from "../components/LeaderboardScreen";
@@ -22,6 +23,7 @@ type Phase = "start" | "playing" | "gameover";
 type StartMode = "home" | "leaderboard";
 
 export default function Index() {
+  const { theme } = useTheme();
   const [phase, setPhase] = useState<Phase>("start");
   const [startMode, setStartMode] = useState<StartMode>("home");
   const [sessionId, setSessionId] = useState(0);
@@ -93,10 +95,13 @@ export default function Index() {
     return (
       <>
         <Stack.Screen options={{ headerShown: false }} />
-        <View style={[styles.root, styles.centered]}>
-          <AudioToggleButton />
-          <ActivityIndicator size="large" color="#38bdf8" />
-        </View>
+        <SafeAreaView
+          style={[styles.root, styles.centered, { backgroundColor: theme.bg }]}
+          edges={["top", "left", "right"]}
+        >
+          <AudioSettingsButton />
+          <ActivityIndicator size="large" color={theme.accent} />
+        </SafeAreaView>
       </>
     );
   }
@@ -104,8 +109,8 @@ export default function Index() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <SafeAreaView style={styles.root} edges={["top", "left", "right"]}>
-        <AudioToggleButton />
+      <SafeAreaView style={[styles.root, { backgroundColor: theme.bg }]} edges={["top", "left", "right"]}>
+        <AudioSettingsButton />
         {phase === "start" && startMode === "home" ? (
           <StartScreen
             playerName={menuPlayerName}
@@ -137,7 +142,6 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     position: "relative",
-    backgroundColor: "#0f172a",
   },
   centered: {
     justifyContent: "center",

@@ -1,4 +1,4 @@
-import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from "expo-audio";
+import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import {
   createContext,
   useCallback,
@@ -8,6 +8,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { ensureAudioSession } from "../utils/ensureAudioSession";
 import { useAudioSettings } from "./AudioSettingsContext";
 import { useBgmControl } from "./BackgroundMusicContext";
 
@@ -18,42 +19,27 @@ type GameSfx = {
 
 const GameSfxContext = createContext<GameSfx | null>(null);
 
-/**
- * Loads SFX once for the whole app so sounds are not unloaded when GameScreen unmounts.
- * Game over plays from GameOverScreen after mount — avoids cutoff from cleanup races.
- */
+const TAP_BASE = 0.6;
+const GAME_OVER_BASE = 0.7;
+
 export function GameSfxProvider({ children }: { children: ReactNode }) {
-  const { audioMuted } = useAudioSettings();
+  const { audioMuted, audioVolume } = useAudioSettings();
   const bgm = useBgmControl();
   const tapSource = require("../assets/audio/wav/tap.wav");
   const overSource = require("../assets/audio/wav/gameover.wav");
 
-  const tapPlayer = useAudioPlayer(tapSource);
-  const gameOverPlayer = useAudioPlayer(overSource);
+  const tapPlayer = useAudioPlayer(tapSource, { downloadFirst: true });
+  const gameOverPlayer = useAudioPlayer(overSource, { downloadFirst: true });
   const gameOverStatus = useAudioPlayerStatus(gameOverPlayer);
 
   const pendingUnduckRef = useRef(false);
   const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    // Ensure SFX volumes are set once.
-    tapPlayer.volume = 0.6;
-    gameOverPlayer.volume = 0.7;
-  }, [tapPlayer, gameOverPlayer]);
-
-  useEffect(() => {
-    void (async () => {
-      try {
-        await setAudioModeAsync({
-          playsInSilentMode: true,
-          interruptionMode: "mixWithOthers",
-          shouldPlayInBackground: false,
-        });
-      } catch {
-        /* ignore */
-      }
-    })();
-  }, []);
+    const v = audioMuted ? 0 : audioVolume;
+    tapPlayer.volume = TAP_BASE * v;
+    gameOverPlayer.volume = GAME_OVER_BASE * v;
+  }, [audioMuted, audioVolume, tapPlayer, gameOverPlayer]);
 
   useEffect(() => {
     if (!pendingUnduckRef.current) return;
@@ -74,14 +60,25 @@ export function GameSfxProvider({ children }: { children: ReactNode }) {
 
   const playTap = useCallback(() => {
     if (audioMuted) return;
-    try {
-      // `replace + play` reliably restarts short WAVs without relying on `seekTo()`.
-      tapPlayer.replace(tapSource);
-      tapPlayer.play();
-    } catch {
-      /* ignore */
-    }
-  }, [audioMuted, tapPlayer]);
+    const v = TAP_BASE * audioVolume;
+    void (async () => {
+      await ensureAudioSession();
+      try {
+        tapPlayer.replace(tapSource);
+        tapPlayer.volume = v;
+        setTimeout(() => {
+          try {
+            tapPlayer.volume = v;
+            tapPlayer.play();
+          } catch {
+            /* ignore */
+          }
+        }, 0);
+      } catch {
+        /* ignore */
+      }
+    })();
+  }, [audioMuted, audioVolume, tapPlayer]);
 
   const playGameOver = useCallback(() => {
     if (audioMuted) return;
@@ -89,24 +86,36 @@ export function GameSfxProvider({ children }: { children: ReactNode }) {
 
     void bgm?.duckForGameOver();
 
-    try {
-      gameOverPlayer.replace(overSource);
-      gameOverPlayer.play();
-    } catch {
-      // If it fails to play for some reason, unduck promptly.
-      pendingUnduckRef.current = false;
-      void bgm?.unduckAfterGameOver();
-      return;
-    }
+    const v = GAME_OVER_BASE * audioVolume;
+    void (async () => {
+      await ensureAudioSession();
+      try {
+        gameOverPlayer.replace(overSource);
+        gameOverPlayer.volume = v;
+        setTimeout(() => {
+          try {
+            gameOverPlayer.volume = v;
+            gameOverPlayer.play();
+          } catch {
+            pendingUnduckRef.current = false;
+            void bgm?.unduckAfterGameOver();
+          }
+        }, 0);
+      } catch {
+        pendingUnduckRef.current = false;
+        void bgm?.unduckAfterGameOver();
+        return;
+      }
 
-    // Fallback unduck if `didJustFinish` isn't emitted for any reason.
-    if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
-    fallbackTimerRef.current = setTimeout(() => {
-      if (!pendingUnduckRef.current) return;
-      pendingUnduckRef.current = false;
-      void bgm?.unduckAfterGameOver();
-    }, 900);
-  }, [audioMuted, bgm, gameOverPlayer, overSource]);
+      if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+      fallbackTimerRef.current = setTimeout(() => {
+        if (!pendingUnduckRef.current) return;
+        pendingUnduckRef.current = false;
+        fallbackTimerRef.current = null;
+        void bgm?.unduckAfterGameOver();
+      }, 900);
+    })();
+  }, [audioMuted, audioVolume, bgm, gameOverPlayer, overSource]);
 
   const value = useMemo(() => ({ playTap, playGameOver }), [playTap, playGameOver]);
 

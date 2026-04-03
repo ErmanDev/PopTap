@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   LayoutChangeEvent,
@@ -8,7 +8,10 @@ import {
   Text,
   View,
 } from "react-native";
+import type { ThemePalette } from "../constants/theme";
+import { useBgmControl } from "../context/BackgroundMusicContext";
 import { useGameSfx } from "../context/GameSfxContext";
+import { useTheme } from "../context/ThemeContext";
 import {
   getLevelTiming,
   levelFromScore,
@@ -16,6 +19,8 @@ import {
 } from "../utils/levelConfig";
 
 const EDGE = 12;
+/** Extra top inset inside the playfield so targets don't spawn under the in-field HUD. */
+const FIELD_TOP_INSET = 100;
 const INITIAL_LIVES = 3;
 
 type Target = {
@@ -29,7 +34,107 @@ type Props = {
   onGameOver: (finalScore: number) => void;
 };
 
+function createGameStyles(t: ThemePalette) {
+  return StyleSheet.create({
+    outer: {
+      flex: 1,
+      width: "100%",
+    },
+    fieldHud: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      zIndex: 10,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "flex-start",
+      paddingTop: 14,
+      paddingHorizontal: 16,
+      paddingBottom: 8,
+      pointerEvents: "box-none",
+    },
+    fieldHudLeft: {
+      flexShrink: 1,
+    },
+    fieldLevelText: {
+      fontSize: 16,
+      fontWeight: "800",
+      color: t.accent,
+      letterSpacing: 0.5,
+      textTransform: "uppercase",
+    },
+    fieldScoreText: {
+      fontSize: 44,
+      fontWeight: "900",
+      color: t.text,
+      lineHeight: 48,
+      marginTop: 4,
+      fontVariant: ["tabular-nums"],
+    },
+    fieldLivesText: {
+      fontSize: 28,
+      letterSpacing: 4,
+      paddingTop: 26,
+    },
+    fieldWrap: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    field: {
+      width: "100%",
+      flex: 1,
+      maxHeight: 520,
+      backgroundColor: t.playfieldBg,
+      borderRadius: 20,
+      borderWidth: 2,
+      borderColor: t.playfieldBorder,
+      overflow: "hidden",
+      position: "relative",
+    },
+    targetHit: {
+      position: "absolute",
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    targetVisual: {
+      backgroundColor: t.accent,
+      shadowColor: t.accentGlow,
+      shadowOpacity: 0.45,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 0 },
+      elevation: 6,
+    },
+    overlayRoot: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: t.overlayScrim,
+      justifyContent: "center",
+      alignItems: "center",
+      zIndex: 50,
+    },
+    overlayCard: {
+      alignItems: "center",
+      paddingHorizontal: 32,
+    },
+    overlayLevel: {
+      fontSize: 36,
+      fontWeight: "900",
+      color: t.text,
+      letterSpacing: 1,
+    },
+    overlayCount: {
+      marginTop: 28,
+      fontSize: 96,
+      fontWeight: "900",
+      color: t.accent,
+    },
+  });
+}
+
 export function GameScreen({ onGameOver }: Props) {
+  const { theme } = useTheme();
+  const styles = useMemo(() => createGameStyles(theme), [theme]);
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(INITIAL_LIVES);
   const [level, setLevel] = useState(1);
@@ -38,6 +143,7 @@ export function GameScreen({ onGameOver }: Props) {
   const [countdownValue, setCountdownValue] = useState<number | null>(null);
 
   const { playTap } = useGameSfx();
+  const bgm = useBgmControl();
 
   const scoreRef = useRef(0);
   const levelRef = useRef(1);
@@ -194,9 +300,10 @@ export function GameScreen({ onGameOver }: Props) {
 
         const { diameter, visibleMs } = getLevelTiming(levelRef.current);
         const maxX = Math.max(EDGE, w - diameter - EDGE);
-        const maxY = Math.max(EDGE, h - diameter - EDGE);
+        const minY = Math.max(EDGE, FIELD_TOP_INSET);
+        const maxY = Math.max(minY, h - diameter - EDGE);
         const x = EDGE + Math.random() * (maxX - EDGE);
-        const y = EDGE + Math.random() * (maxY - EDGE);
+        const y = minY + Math.random() * (maxY - minY);
         const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
         handlingRef.current = false;
@@ -354,6 +461,7 @@ export function GameScreen({ onGameOver }: Props) {
     clearLifetime();
     activeTargetIdRef.current = null;
 
+    bgm?.resumeAfterUserGesture();
     void playTap();
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 
@@ -386,18 +494,23 @@ export function GameScreen({ onGameOver }: Props) {
 
   return (
     <View style={styles.outer}>
-      <View style={styles.hud}>
-        <View style={styles.hudLeft}>
-          <Text style={styles.scoreText}>Score: {score}</Text>
-          <Text style={styles.levelText}>Level: {level}</Text>
-        </View>
-        <Text style={styles.livesText} accessibilityLabel={`${lives} lives remaining`}>
-          {hearts}
-        </Text>
-      </View>
-
       <View style={styles.fieldWrap}>
         <View style={styles.field} onLayout={onLayoutField}>
+          <View style={styles.fieldHud} pointerEvents="box-none">
+            <View
+              style={styles.fieldHudLeft}
+              accessibilityLabel={`Level ${level}, score ${score}`}
+            >
+              <Text style={styles.fieldLevelText}>Level {level}</Text>
+              <Text style={styles.fieldScoreText}>{score}</Text>
+            </View>
+            <Text
+              style={styles.fieldLivesText}
+              accessibilityLabel={`${lives} lives remaining`}
+            >
+              {hearts}
+            </Text>
+          </View>
           {target ? (
             <Pressable
               onPress={onHit}
@@ -445,88 +558,3 @@ export function GameScreen({ onGameOver }: Props) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  outer: {
-    flex: 1,
-    width: "100%",
-  },
-  hud: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    paddingHorizontal: 8,
-    paddingBottom: 12,
-  },
-  hudLeft: {
-    flexShrink: 1,
-  },
-  scoreText: {
-    fontSize: 20,
-    fontWeight: "800",
-    color: "#f8fafc",
-  },
-  levelText: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#38bdf8",
-    marginTop: 4,
-  },
-  livesText: {
-    fontSize: 18,
-    letterSpacing: 2,
-    paddingTop: 2,
-  },
-  fieldWrap: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  field: {
-    width: "100%",
-    flex: 1,
-    maxHeight: 520,
-    backgroundColor: "#1e293b",
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: "#334155",
-    overflow: "hidden",
-    position: "relative",
-  },
-  targetHit: {
-    position: "absolute",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  targetVisual: {
-    backgroundColor: "#38bdf8",
-    shadowColor: "#38bdf8",
-    shadowOpacity: 0.45,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 6,
-  },
-  overlayRoot: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(15, 23, 42, 0.88)",
-    justifyContent: "center",
-    alignItems: "center",
-    zIndex: 50,
-  },
-  overlayCard: {
-    alignItems: "center",
-    paddingHorizontal: 32,
-  },
-  overlayLevel: {
-    fontSize: 36,
-    fontWeight: "900",
-    color: "#f8fafc",
-    letterSpacing: 1,
-  },
-  overlayCount: {
-    marginTop: 28,
-    fontSize: 96,
-    fontWeight: "900",
-    color: "#38bdf8",
-  },
-});

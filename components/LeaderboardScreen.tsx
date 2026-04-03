@@ -1,4 +1,7 @@
+import { useMemo } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import type { ThemePalette } from "../constants/theme";
+import { useTheme } from "../context/ThemeContext";
 import type { LeaderboardEntry } from "../utils/leaderboardStorage";
 
 type Props = {
@@ -6,7 +9,89 @@ type Props = {
   onBack: () => void;
 };
 
+function createLeaderboardStyles(t: ThemePalette) {
+  return StyleSheet.create({
+    wrap: {
+      flex: 1,
+      paddingHorizontal: 20,
+      paddingTop: 8,
+    },
+    title: {
+      fontSize: 28,
+      fontWeight: "800",
+      color: t.text,
+      marginBottom: 4,
+    },
+    hint: {
+      fontSize: 13,
+      color: t.textSubtle,
+      marginBottom: 16,
+    },
+    list: {
+      paddingBottom: 16,
+      flexGrow: 1,
+    },
+    empty: {
+      color: t.textMuted,
+      fontSize: 15,
+      textAlign: "center",
+      marginTop: 40,
+      paddingHorizontal: 12,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: t.surface,
+      borderRadius: 12,
+      paddingVertical: 12,
+      paddingHorizontal: 14,
+      marginBottom: 8,
+      borderWidth: 1,
+      borderColor: t.surfaceBorder,
+    },
+    rank: {
+      width: 28,
+      fontSize: 16,
+      fontWeight: "800",
+      color: t.accent,
+    },
+    name: {
+      flex: 1,
+      marginRight: 8,
+      fontSize: 16,
+      fontWeight: "700",
+      color: t.text,
+    },
+    score: {
+      fontSize: 18,
+      fontWeight: "800",
+      color: t.text,
+      minWidth: 40,
+      textAlign: "right",
+    },
+    back: {
+      marginTop: 8,
+      marginBottom: 12,
+      paddingVertical: 14,
+      borderRadius: 14,
+      backgroundColor: t.tertiaryBg,
+      alignItems: "center",
+    },
+    backPressed: {
+      opacity: 0.9,
+    },
+    backLabel: {
+      color: t.tertiaryText,
+      fontSize: 16,
+      fontWeight: "700",
+    },
+  });
+}
+
 export function LeaderboardScreen({ entries, onBack }: Props) {
+  const { theme } = useTheme();
+  const styles = useMemo(() => createLeaderboardStyles(theme), [theme]);
+
   return (
     <View style={styles.wrap}>
       <Text style={styles.title}>Leaderboard</Text>
@@ -41,80 +126,3 @@ export function LeaderboardScreen({ entries, onBack }: Props) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: {
-    flex: 1,
-    paddingHorizontal: 20,
-    paddingTop: 8,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: "#f8fafc",
-    marginBottom: 4,
-  },
-  hint: {
-    fontSize: 13,
-    color: "#64748b",
-    marginBottom: 16,
-  },
-  list: {
-    paddingBottom: 16,
-    flexGrow: 1,
-  },
-  empty: {
-    color: "#94a3b8",
-    fontSize: 15,
-    textAlign: "center",
-    marginTop: 40,
-    paddingHorizontal: 12,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#1e293b",
-    borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: "#334155",
-  },
-  rank: {
-    width: 28,
-    fontSize: 16,
-    fontWeight: "800",
-    color: "#38bdf8",
-  },
-  name: {
-    flex: 1,
-    marginRight: 8,
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#f8fafc",
-  },
-  score: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: "#f8fafc",
-    minWidth: 40,
-    textAlign: "right",
-  },
-  back: {
-    marginTop: 8,
-    marginBottom: 12,
-    paddingVertical: 14,
-    borderRadius: 14,
-    backgroundColor: "#334155",
-    alignItems: "center",
-  },
-  backPressed: {
-    opacity: 0.9,
-  },
-  backLabel: {
-    color: "#e2e8f0",
-    fontSize: 16,
-    fontWeight: "700",
-  },
-});
