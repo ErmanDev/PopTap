@@ -1,50 +1,48 @@
-# Welcome to your Expo app 👋
+# 🎯 PopTap
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**PopTap** is a fast-paced reflex game built with **React Native Expo** where players tap targets as quickly as possible before they disappear. As the levels increase, the game becomes faster and more challenging, testing your speed, accuracy, and focus.
 
-## Get started
+---
 
-1. Install dependencies
+## 🚀 Features
 
-   ```bash
-   npm install
-   ```
+- 🎯 Tap targets to earn points  
+- ❤️ Life system (miss = lose a life)  
+- 📈 Level progression (Level 1 → Level 10)  
+- ⚡ Increasing difficulty (faster spawn & shorter visibility)  
+- 🕒 Countdown system for Level 1 (3-2-1 start)  
+- 🔄 Smooth level transitions with overlay screens  
+- 🧠 Reflex-based gameplay mechanics  
+- 💾 High score saving (optional)  
+- 🔊 Sound effects & background music support  
 
-2. Start the app
+---
 
-   ```bash
-   npx expo start
-   ```
+## 🕹️ Gameplay
 
-In the output, you'll find options to open the app in a
+- Targets appear randomly on the screen  
+- Tap them before they disappear  
+- Each successful tap increases your score  
+- Missing a target costs a life  
+- Reach higher scores to unlock the next level  
+- Survive all levels and beat your high score!
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+---
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## 📱 Tech Stack
 
-## Get a fresh project
+- React Native  
+- Expo  
+- JavaScript (ES6+)  
 
-When you're ready, run:
+**Optional:**
+- expo-av (for audio)  
+- AsyncStorage (for saving high scores)  
 
+---
+
+## 🛠️ Installation
+
+1. Clone the repository:
 ```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+git clone https://github.com/ErmanDev/poptap.git
