@@ -131,7 +131,50 @@ function createStartStyles(t: ThemePalette) {
       fontSize: 16,
       fontWeight: "600",
     },
+    backButton: {
+      position: "absolute",
+      left: 16,
+      top: 16,
+      zIndex: 10,
+      padding: 8,
+    },
+    backButtonPressed: {
+      opacity: 0.5,
+    },
   });
+}
+
+function BackIcon({
+  width = 28,
+  height = 28,
+  color,
+}: {
+  width?: number;
+  height?: number;
+  color: string;
+}) {
+  return (
+    <View
+      style={{
+        width,
+        height,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <View
+        style={{
+          width: width * 0.4,
+          height: width * 0.4,
+          borderLeftWidth: 3,
+          borderBottomWidth: 3,
+          borderColor: color,
+          transform: [{ rotate: "45deg" }],
+          marginLeft: 4,
+        }}
+      />
+    </View>
+  );
 }
 
 export function StartScreen({
@@ -214,9 +257,7 @@ export function StartScreen({
         ) : (
           <>
             <Text style={styles.nameHeading}>Enter your name</Text>
-            <Text style={styles.nameSub}>
-              This will appear on the leaderboard (saved on this device only).
-            </Text>
+           
 
             <Text style={styles.label}>Display name</Text>
             <TextInput
@@ -253,12 +294,16 @@ export function StartScreen({
             <Pressable
               onPress={goBackToMenu}
               style={({ pressed }) => [
-                styles.secondary,
-                pressed && styles.secondaryPressed,
+                styles.backButton,
+                pressed && styles.backButtonPressed,
               ]}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Back"
             >
-              <Text style={styles.secondaryLabel}>Back</Text>
+              <BackIcon width={28} height={28} color={theme.text} />
             </Pressable>
+       
           </>
         )}
       </View>
